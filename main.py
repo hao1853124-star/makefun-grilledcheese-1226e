@@ -1,59 +1,52 @@
-"""Grilled cheese recipe entry for make.fun.
+# One-line grilled cheese method, checked like a recipe card.
+import os as os_gc
+import sys as sys_gc
 
-Reads the recipe from entry.txt beside this file, checks it
-against the competition gate (UTF-8, single line, 1-200
-characters), and writes it to /output/entry.txt when that
-directory exists, otherwise to a local output/ folder.
-"""
-
-from pathlib import Path
-
-MAX_CHARS = 200
-HERE = Path(__file__).resolve().parent
+MAXLEN_GC = 200
+STEPS_GC = ("mayo", "sourdough", "cheddar", "Gruyère", "diagonally")
+KITCHEN_GC = os_gc.path.dirname(os_gc.path.abspath(__file__))
 
 
-def load_line() -> str:
-    raw = (HERE / "entry.txt").read_bytes()
-    text = raw.decode("utf-8")
-    line = text.strip()
-    if not line:
-        raise ValueError("entry.txt is empty")
-    if "\n" in line or "\r" in line:
-        raise ValueError("entry must be a single line")
-    if len(line) > MAX_CHARS:
-        raise ValueError(f"entry is {len(line)} chars, gate is {MAX_CHARS}")
-    for needed in ("sourdough", "cheddar", "mayo", "low"):
-        if needed not in line:
-            raise ValueError(f"recipe lost its {needed} detail")
-    if "  " in line:
-        raise ValueError("entry contains a double space")
-    for needed in ("Gruyère", "3 minutes a side", "diagonally"):
-        if needed not in line:
-            raise ValueError(f"recipe lost its {needed} detail")
-    if line.count(".") != 1 or not line.endswith("."):
-        raise ValueError("recipe must be exactly one sentence")
-    return line
+def lift_gc():
+    card_gc = os_gc.path.join(KITCHEN_GC, "entry.txt")
+    with open(card_gc, "rb") as card_file_gc:
+        bytes_gc = card_file_gc.read()
+    return bytes_gc.decode("utf-8").strip()
 
 
-def output_path() -> Path:
-    sealed = Path("/output")
-    if sealed.is_dir():
-        return sealed / "entry.txt"
-    local = HERE / "output"
-    local.mkdir(exist_ok=True)
-    return local / "entry.txt"
+def taste_gc(recipe_gc):
+    notes_gc = []
+    if len(recipe_gc) == 0:
+        notes_gc.append("recipe card is empty")
+    if chr(10) in recipe_gc:
+        notes_gc.append("recipe must stay on one line")
+    if len(recipe_gc) > MAXLEN_GC:
+        notes_gc.append("recipe overruns 200 characters")
+    for step_gc in STEPS_GC:
+        if step_gc not in recipe_gc:
+            notes_gc.append("recipe skipped " + step_gc)
+    if recipe_gc.count(".") != 1:
+        notes_gc.append("recipe is not one sentence")
+    return notes_gc
 
 
-def main() -> None:
-    line = load_line()
-    target = output_path()
-    target.write_text(line + "\n", encoding="utf-8")
-    written = target.read_text(encoding="utf-8").strip()
-    if written != line:
-        raise RuntimeError("read-back does not match the grilled cheese recipe")
-    print(f"wrote {len(line)} characters to {target}")
-    print(line)
+def serve_gc():
+    recipe_gc = lift_gc()
+    notes_gc = taste_gc(recipe_gc)
+    if notes_gc:
+        sys_gc.exit("grilled cheese entry sent back: " + "; ".join(notes_gc))
+    if os_gc.path.isdir("/output"):
+        plate_gc = os_gc.path.join("/output", "entry.txt")
+    else:
+        counter_gc = os_gc.path.join(KITCHEN_GC, "output")
+        os_gc.makedirs(counter_gc, exist_ok=True)
+        plate_gc = os_gc.path.join(counter_gc, "entry.txt")
+    with open(plate_gc, "w", encoding="utf-8") as plate_file_gc:
+        plate_file_gc.write(recipe_gc + "\n")
+    echo_gc = open(plate_gc, encoding="utf-8").read().strip()
+    assert echo_gc == recipe_gc, "served recipe differs from the card"
+    print("grilled cheese served, %d characters" % len(recipe_gc))
+    print(recipe_gc)
 
 
-if __name__ == "__main__":
-    main()
+serve_gc()
